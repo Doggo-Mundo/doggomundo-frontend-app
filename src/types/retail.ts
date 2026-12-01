@@ -46,6 +46,9 @@ export interface ProductListParams {
   // the string equals "true"/"1"/"yes" (case-insensitive) — see
   // retail/views.py::_is_truthy_param.
   addons_only?: boolean;
+  /** Solo productos con existencias en esta sucursal (UUID de Location);
+   *  `max_available` también se calcula solo para ella. */
+  location?: string;
 }
 
 // -----------------------------------------------------------------------------
