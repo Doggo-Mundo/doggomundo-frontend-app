@@ -19,7 +19,7 @@ interface PaymentMethodsResponse {
   payment_methods: PaymentMethod[];
 }
 
-const paymentMethodsKey = ["payment-methods"] as const;
+export const paymentMethodsKey = ["payment-methods"] as const;
 
 /**
  * Kick off a SetupIntent on the backend. Returns a client_secret that

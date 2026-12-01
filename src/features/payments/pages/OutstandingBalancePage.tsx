@@ -164,7 +164,11 @@ export function OutstandingBalancePage() {
           {adding && (
             <div className="rounded-lg border p-3">
               <AddCardForm
-                onAdded={() => setAdding(false)}
+                onAdded={(pmId) => {
+                  // La tarjeta recién agregada queda seleccionada para pagar.
+                  setSelected(pmId);
+                  setAdding(false);
+                }}
                 onCancel={() => setAdding(false)}
               />
             </div>

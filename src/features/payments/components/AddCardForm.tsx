@@ -9,7 +9,11 @@ import {
 } from "@stripe/react-stripe-js";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { useCreateSetupIntent } from "@/api/hooks/use-payments";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  paymentMethodsKey,
+  useCreateSetupIntent,
+} from "@/api/hooks/use-payments";
 import { TestCardHint } from "@/components/environment/TestCardHint";
 
 // loadStripe once per session — same singleton pattern as PaymentSection.
@@ -22,7 +26,9 @@ function getStripePromise() {
 }
 
 interface Props {
-  onAdded: () => void;
+  /** Recibe el id de la tarjeta nueva (pm_…) para que el padre pueda
+   *  seleccionarla de inmediato. */
+  onAdded: (paymentMethodId: string) => void;
   onCancel: () => void;
 }
 
@@ -78,6 +84,7 @@ export function AddCardForm({ onAdded, onCancel }: Props) {
 function ElementsInner({ onAdded, onCancel }: Props) {
   const stripe = useStripe();
   const elements = useElements();
+  const qc = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,8 +110,16 @@ function ElementsInner({ onAdded, onCancel }: Props) {
         setError("Stripe no devolvió un método de pago válido.");
         return;
       }
+      const pmId =
+        typeof setupIntent.payment_method === "string"
+          ? setupIntent.payment_method
+          : setupIntent.payment_method.id;
+      // La lista de tarjetas se invalidaba solo al crear el SetupIntent
+      // (antes de que existiera la tarjeta): sin esto la nueva no aparecía
+      // hasta recargar la página.
+      await qc.invalidateQueries({ queryKey: paymentMethodsKey });
       toast.success("Tarjeta agregada");
-      onAdded();
+      onAdded(pmId);
     } finally {
       setSubmitting(false);
     }
