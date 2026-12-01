@@ -47,13 +47,17 @@ export function useProductCategories() {
 /** Public product list. Flat array. Accepts `?category=<uuid>` and
  * `?addons_only=true` (F4-D) to restrict to booking cross-sell
  * eligible products. */
-export function useProducts(params: ProductListParams = {}) {
+export function useProducts(
+  params: ProductListParams = {},
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: retailKeys.products.list(params as Record<string, unknown>),
     queryFn: () =>
       api
         .get<Product[]>("/retail/products/", { params })
         .then((r) => r.data),
+    enabled: options.enabled ?? true,
   });
 }
 
