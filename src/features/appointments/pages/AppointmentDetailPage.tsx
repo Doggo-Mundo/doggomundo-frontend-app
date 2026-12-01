@@ -24,6 +24,7 @@ import { BackLink } from "@/features/pets/components/BackLink";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
 import { SessionPhotosGallery } from "@/features/appointments/components/SessionPhotosGallery";
 import { isTerminal } from "@/features/appointments/lib/filter";
+import { lateCancelCopy } from "@/features/appointments/lib/late-cancel-copy";
 import {
   useAppointment,
   useCancelMyAppointment,
@@ -89,25 +90,17 @@ export function AppointmentDetailPage() {
     primaryItem(appointment.items)?.service_name ??
     appointment.business_unit_name;
 
-  // Total price = sum of item price_snapshots. Used to surface the penalty
-  // cost in the warning dialog so the user knows what they'd be agreeing
-  // to. Inline (not useMemo) because hooks below the early-return guards
+  // Textos de cancelación tardía: cargo a la tarjeta, crédito de la
+  // membresía o ambos, según cómo va cubierta cada línea de la cita.
+  // Inline (not useMemo) because hooks below the early-return guards
   // above would violate Rules of Hooks, and the array is short anyway.
-  const totalPrice = appointment.items.reduce((acc, it) => {
-    const n = Number(it.price_snapshot ?? 0);
-    return Number.isFinite(n) ? acc + n : acc;
-  }, 0);
-  const totalPriceLabel = totalPrice > 0
-    ? `$${totalPrice.toLocaleString("es-MX")}`
-    : null;
+  const lateCopy = lateCancelCopy(appointment.items, CANCELLATION_WINDOW_HOURS);
 
   async function handleCancel() {
     try {
       await cancel.mutateAsync({ acknowledgePenalty: withinWindow });
       toast.success(
-        withinWindow
-          ? "Tu cita fue cancelada. Se aplicará el cargo por cancelación tardía."
-          : "Tu cita fue cancelada.",
+        withinWindow ? lateCopy.toast : "Tu cita fue cancelada.",
       );
       setConfirmOpen(false);
       navigate("/my/appointments", { replace: true });
@@ -212,10 +205,7 @@ export function AppointmentDetailPage() {
         <div className="space-y-2">
           {withinWindow && (
             <p className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive">
-              Faltan menos de {CANCELLATION_WINDOW_HOURS} horas para tu cita.
-              Cancelar ahora genera un cargo
-              {totalPriceLabel ? ` de ${totalPriceLabel}` : ""} por cancelación
-              tardía.
+              {lateCopy.banner}
             </p>
           )}
           <Button
@@ -233,19 +223,13 @@ export function AppointmentDetailPage() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={withinWindow ? "Cancelación tardía con cargo" : "Cancelar cita"}
+        title={withinWindow ? lateCopy.title : "Cancelar cita"}
         description={
           withinWindow
-            ? `Faltan menos de ${CANCELLATION_WINDOW_HOURS}h para tu cita. ` +
-              (totalPriceLabel
-                ? `Si cancelas ahora se aplicará un cargo de ${totalPriceLabel} por cancelación tardía. `
-                : "Si cancelas ahora se aplicará un cargo por cancelación tardía. ") +
-              "Esta acción no se puede deshacer."
+            ? lateCopy.description
             : "Esta acción no se puede deshacer."
         }
-        confirmLabel={
-          withinWindow ? "Acepto el cargo y cancelo" : "Cancelar cita"
-        }
+        confirmLabel={withinWindow ? lateCopy.confirmLabel : "Cancelar cita"}
         cancelLabel="Volver"
         variant="destructive"
         onConfirm={handleCancel}

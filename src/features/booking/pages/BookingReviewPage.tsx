@@ -688,13 +688,16 @@ export function BookingReviewPage() {
         <div className="space-y-2">
           <PaymentSection ref={paymentRef} />
           {useEntitlement && coverageAvailable && (
-            // The card stays on file as the penalty safety net even
-            // when the cita itself is membership-covered. Make that
-            // explicit so the customer doesn't wonder why we're
-            // still asking for a card.
+            // Regla: el crédito de la membresía se consume aunque el
+            // cliente cancele tarde o no llegue (la membresía ya está
+            // pagada). La tarjeta queda de respaldo para los extras y
+            // por si al momento ya no quedan créditos — explícito para
+            // que no se pregunte por qué se le pide una tarjeta.
             <p className="px-1 text-xs text-muted-foreground">
-              Tu tarjeta sólo se usaría si cancelas tarde o no te
-              presentas — la cita normal no genera cobro.
+              Esta cita usa un crédito de tu membresía. Si cancelas tarde o
+              no te presentas, el crédito se descuenta igual. Tu tarjeta
+              solo se cobra por los extras que agregues o si ya no te
+              quedan créditos.
             </p>
           )}
         </div>
