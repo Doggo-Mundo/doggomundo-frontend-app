@@ -36,6 +36,13 @@ import {
 import { StripeInlineError } from "@/features/booking/components/payment-section-errors";
 import { CoverageCard } from "@/features/booking/components/CoverageCard";
 import { stripeEnabled } from "@/features/payments/stripe-enabled";
+import { OutstandingBalanceBanner } from "@/features/payments/components/OutstandingBalanceBanner";
+import {
+  hasOutstandingBalance,
+  outstandingBalanceKey,
+  useOutstandingBalance,
+} from "@/api/hooks/use-payments";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCoverage } from "@/api/hooks/use-memberships";
 import { ImageWithFallback } from "@/components/shared/ImageWithFallback";
 import { formatMoney } from "@/features/orders/lib/format-money";
@@ -98,6 +105,12 @@ function laneKey(s: AvailabilityStart): string {
   return `${s.resource ?? ""}|${s.staff_user ?? ""}`;
 }
 
+function isOutstandingBalanceError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  const data = err.response?.data;
+  return Boolean(data && typeof data === "object" && "outstanding_balance" in data);
+}
+
 function extractApiError(err: unknown): string {
   if (!axios.isAxiosError(err)) {
     return "No pudimos crear la cita. Intenta de nuevo.";
@@ -129,6 +142,11 @@ export function BookingReviewPage() {
   const addons = useBookingFlowStore((s) => s.addons);
   const addonsSubtotal = useBookingFlowStore(selectBookingAddonsSubtotal);
   const create = useCreateAppointment();
+  const qc = useQueryClient();
+  // Con un adeudo el backend rechaza la reserva: se avisa aquí y se
+  // bloquea el botón antes de pedir/confirmar la tarjeta.
+  const outstanding = useOutstandingBalance();
+  const blockedByDebt = hasOutstandingBalance(outstanding.data);
 
   // Imperative handle to the PaymentSection so this page can call
   // confirm() on the same "Confirmar reserva" button click — keeps
@@ -375,6 +393,7 @@ export function BookingReviewPage() {
 
   async function handleConfirm() {
     if (!state.service || !state.location || !state.slot || !state.pet) return;
+    if (blockedByDebt) return;
 
     // Capture the values we'll need on the success screen BEFORE the
     // mutation runs — `reset()` after the await wipes the store and the
@@ -464,6 +483,11 @@ export function BookingReviewPage() {
         clearSlot();
         navigate("/book/slot");
         return;
+      }
+      if (isOutstandingBalanceError(err)) {
+        // El adeudo apareció entre que cargó la página y se confirmó
+        // (ej. un no-show recién cobrado): refresca para mostrar el aviso.
+        qc.invalidateQueries({ queryKey: outstandingBalanceKey });
       }
       setError(extractApiError(err));
     }
@@ -676,6 +700,8 @@ export function BookingReviewPage() {
         </div>
       )}
 
+      <OutstandingBalanceBanner context="booking" />
+
       <FormErrors message={error ?? undefined} />
 
       <Button
@@ -683,7 +709,7 @@ export function BookingReviewPage() {
         size="lg"
         className="w-full"
         onClick={handleConfirm}
-        disabled={create.isPending}
+        disabled={create.isPending || blockedByDebt}
       >
         {create.isPending ? "Agendando…" : "Confirmar reserva"}
       </Button>
