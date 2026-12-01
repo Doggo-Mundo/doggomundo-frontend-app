@@ -225,6 +225,62 @@ describe("BookingReviewPage", () => {
     expect(screen.queryByTestId("appointments-page")).not.toBeInTheDocument();
   });
 
+  it("never shows the HTML of a server error page", async () => {
+    seedFlow();
+    server.use(
+      http.post(`${API}/appointments/`, () =>
+        new HttpResponse(
+          '<!doctype html><html lang="en"><head><title>Server Error (500)</title></head><body><h1>Server Error (500)</h1></body></html>',
+          { status: 500, headers: { "Content-Type": "text/html" } },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderReview();
+    await user.click(screen.getByRole("button", { name: /confirmar reserva/i }));
+
+    expect(
+      await screen.findByText(/Tuvimos un problema de nuestro lado/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/doctype/i)).not.toBeInTheDocument();
+  });
+
+  it("removes an add-on that ran out at the location and explains it", async () => {
+    seedFlow();
+    useBookingFlowStore.setState({
+      addons: [
+        { productId: "prod-brush", name: "Cepillo Deslanador Pro", price: "349.00", photo: null, quantity: 1 },
+        { productId: "prod-treat", name: "Premio", price: "50.00", photo: null, quantity: 2 },
+      ],
+    });
+    server.use(
+      http.post(`${API}/appointments/`, () =>
+        HttpResponse.json(
+          {
+            products: [
+              "“Cepillo Deslanador Pro” está agotado en Carso Palmas. Quítalo para continuar con tu reserva.",
+            ],
+            unavailable_products: ["prod-brush"],
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderReview();
+    await user.click(screen.getByRole("button", { name: /confirmar reserva/i }));
+
+    expect(
+      await screen.findByText(
+        "“Cepillo Deslanador Pro” está agotado en Carso Palmas. Lo quitamos de tu reserva; revisa y confirma de nuevo.",
+      ),
+    ).toBeInTheDocument();
+    expect(useBookingFlowStore.getState().addons.map((a) => a.productId)).toEqual(["prod-treat"]);
+    expect(screen.queryByTestId("appointments-page")).not.toBeInTheDocument();
+  });
+
   it("sends the customer back to the slot step when the slot was taken meanwhile", async () => {
     seedFlow();
     server.use(

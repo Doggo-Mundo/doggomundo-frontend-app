@@ -98,14 +98,27 @@ function laneKey(s: AvailabilityStart): string {
   return `${s.resource ?? ""}|${s.staff_user ?? ""}`;
 }
 
+/** Ids de add-ons que el backend reportó sin existencias en la sucursal
+ *  (400 con `unavailable_products`). */
+function extractUnavailableAddons(err: unknown): string[] {
+  if (!axios.isAxiosError(err)) return [];
+  const data = err.response?.data as { unavailable_products?: unknown } | undefined;
+  const ids = data?.unavailable_products;
+  return Array.isArray(ids) ? ids.map(String) : [];
+}
+
 function extractApiError(err: unknown): string {
   if (!axios.isAxiosError(err)) {
     return "No pudimos crear la cita. Intenta de nuevo.";
   }
   const data = err.response?.data;
-  if (typeof data === "string") return data;
+  // Nunca se pinta un cuerpo que no sea JSON (p. ej. la página HTML de
+  // un 500): el cliente HTTP ya lo normaliza, esto es la red de abajo.
   if (data && typeof data === "object") {
     const record = data as Record<string, string[] | string | undefined>;
+    // Add-ons sin existencias: un mensaje por producto.
+    const products = record.products;
+    if (Array.isArray(products) && products.length) return products.join(" ");
     // Prefer known "summary" keys first
     for (const key of ["detail", "non_field_errors", "error"]) {
       const val = record[key];
@@ -127,6 +140,7 @@ export function BookingReviewPage() {
   const setNotes = useBookingFlowStore((s) => s.setNotes);
   const clearSlot = useBookingFlowStore((s) => s.clearSlot);
   const addons = useBookingFlowStore((s) => s.addons);
+  const removeAddon = useBookingFlowStore((s) => s.removeAddon);
   const addonsSubtotal = useBookingFlowStore(selectBookingAddonsSubtotal);
   const create = useCreateAppointment();
 
@@ -463,6 +477,17 @@ export function BookingReviewPage() {
         toast.error(slotTaken);
         clearSlot();
         navigate("/book/slot");
+        return;
+      }
+      // Add-on agotado en la sucursal: se quita del carrito para que el
+      // cliente pueda confirmar de nuevo sin volver al paso de extras.
+      const unavailable = extractUnavailableAddons(err);
+      if (unavailable.length) {
+        unavailable.forEach((id) => removeAddon(id));
+        setError(
+          `${extractApiError(err)} Lo quitamos de tu reserva; revisa y confirma de nuevo.`
+            .replace(/ Quítalo para continuar con tu reserva\./g, ""),
+        );
         return;
       }
       setError(extractApiError(err));

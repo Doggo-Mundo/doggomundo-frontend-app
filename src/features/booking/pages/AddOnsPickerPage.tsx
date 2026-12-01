@@ -29,29 +29,50 @@ import type { Product } from "@/types/retail";
  *    forward runs in an effect so we don't loop back if the customer
  *    hits the browser Back button.
  *
- * 2. **Location-scoped inventory is enforced server-side**. If the
- *    customer's picked add-on runs out between "next" and "confirmar
- *    reserva", the backend's OutOfStockError surfaces in the review
- *    step as a targeted error message — we don't pre-check here.
+ * 2. **Solo lo que hay en la sucursal de la cita.** La lista se pide con
+ *    `location` → el backend solo devuelve productos con existencias ahí
+ *    y `max_available` es el tope de esa sucursal. Si un producto se
+ *    agota entre este paso y "Confirmar reserva", el backend responde
+ *    400 con `unavailable_products` y la revisión lo quita del carrito.
  */
 export function AddOnsPickerPage() {
   const navigate = useNavigate();
   const pet = useBookingFlowStore((s) => s.pet);
+  const location = useBookingFlowStore((s) => s.location);
+  const removeAddon = useBookingFlowStore((s) => s.removeAddon);
   const addons = useBookingFlowStore((s) => s.addons);
   const setAddonQuantity = useBookingFlowStore((s) => s.setAddonQuantity);
   const totalCount = useBookingFlowStore(selectBookingAddonsCount);
   const totalMxn = useBookingFlowStore(selectBookingAddonsSubtotal);
 
-  const { data, isLoading, isError } = useProducts({ addons_only: true });
+  const { data, isLoading, isError } = useProducts(
+    { addons_only: true, location: location?.id },
+    { enabled: !!location },
+  );
+
+  // Extras elegidos antes (p. ej. con otra sucursal) que aquí ya no hay
+  // o exceden lo disponible: se quitan/ajustan para no fallar al confirmar.
+  useEffect(() => {
+    if (!data) return;
+    const available = new Map(data.map((p) => [p.id, p.max_available]));
+    for (const a of addons) {
+      const max = available.get(a.productId) ?? 0;
+      if (max <= 0) removeAddon(a.productId);
+      else if (a.quantity > max) setAddonQuantity(
+        { productId: a.productId, name: a.name, price: a.price, photo: a.photo },
+        max,
+      );
+    }
+  }, [data, addons, removeAddon, setAddonQuantity]);
 
   // Loaded and empty → skip the step entirely. Guard against
   // race-y double-navigate with the length check + `replace` so
   // browser Back doesn't leave the user stranded on an empty page.
   useEffect(() => {
-    if (!isLoading && !isError && (data?.length ?? 0) === 0) {
+    if (location && !isLoading && !isError && (data?.length ?? 0) === 0) {
       navigate("/book/review", { replace: true });
     }
-  }, [isLoading, isError, data, navigate]);
+  }, [location, isLoading, isError, data, navigate]);
 
   const byId = useMemo(() => {
     const m = new Map<string, Product>();
@@ -60,6 +81,7 @@ export function AddOnsPickerPage() {
   }, [data]);
 
   if (!pet) return <Navigate to="/book/pet" replace />;
+  if (!location) return <Navigate to="/book/location" replace />;
 
   function handleContinue() {
     navigate("/book/review");
@@ -198,7 +220,7 @@ function AddonRow({ product, quantity, onQuantityChange }: AddonRowProps) {
               type="button"
               className="rounded-full p-1.5 hover:bg-muted disabled:opacity-40"
               onClick={() => onQuantityChange(quantity + 1)}
-              disabled={quantity >= 10}
+              disabled={quantity >= Math.min(10, product.max_available)}
               aria-label="Aumentar cantidad"
             >
               <Plus className="h-3.5 w-3.5" />
