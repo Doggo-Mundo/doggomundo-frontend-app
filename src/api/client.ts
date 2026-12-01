@@ -39,9 +39,31 @@ function processQueue(error: unknown, token: string | null) {
   failedQueue = [];
 }
 
+export const SERVER_ERROR_MESSAGE =
+  "Tuvimos un problema de nuestro lado. Intenta de nuevo en unos minutos; si sigue, escríbenos.";
+export const UNREADABLE_ERROR_MESSAGE =
+  "No pudimos completar la acción. Intenta de nuevo.";
+
+/**
+ * Las pantallas leen `error.response.data` para mostrar el motivo. Si el
+ * servidor (o un proxy) responde HTML o texto — p. ej. la página
+ * "Server Error (500)" de Django — eso terminaba en pantalla tal cual.
+ * Aquí se reemplaza por `{ detail }` con un mensaje en español; un error
+ * JSON del API (con `detail` o errores por campo) se deja intacto.
+ */
+export function normalizeErrorBody(error: unknown): void {
+  if (!axios.isAxiosError(error) || !error.response) return;
+  const { data, status } = error.response;
+  if (data !== null && typeof data === "object") return;
+  error.response.data = {
+    detail: status >= 500 ? SERVER_ERROR_MESSAGE : UNREADABLE_ERROR_MESSAGE,
+  };
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    normalizeErrorBody(error);
     const originalRequest = error.config;
 
     if (error.response?.status !== 401 || originalRequest._retry) {
