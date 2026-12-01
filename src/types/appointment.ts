@@ -38,6 +38,9 @@ export interface AppointmentItem {
   service_name: string;
   duration_minutes_snapshot: number | null;
   price_snapshot: string | null;
+  /** El servicio va con un crédito de la membresía: una cancelación
+   *  tardía o no-show descuenta el crédito en vez de cobrar a la tarjeta. */
+  use_entitlement?: boolean;
   status: AppointmentItemStatus;
   line_notes: string;
 }

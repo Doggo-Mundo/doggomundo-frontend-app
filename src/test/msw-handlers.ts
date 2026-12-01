@@ -47,4 +47,9 @@ export const defaultHandlers = [
   http.get(`${BASE}/memberships/coverage/`, () =>
     HttpResponse.json({ covered: false, remaining: 0, total: 0 }),
   ),
+  // Adeudos (HomePage / wizard de reserva). Default = sin adeudo para
+  // que el banner no aparezca ni bloquee la reserva.
+  http.get(`${BASE}/payments/outstanding/`, () =>
+    HttpResponse.json({ total: "0.00", appointments: [] }),
+  ),
 ];

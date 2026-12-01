@@ -225,6 +225,53 @@ describe("BookingReviewPage", () => {
     expect(screen.queryByTestId("appointments-page")).not.toBeInTheDocument();
   });
 
+  it("blocks the booking while the customer has an outstanding balance", async () => {
+    seedFlow();
+    let posted = false;
+    server.use(
+      http.get(`${API}/payments/outstanding/`, () =>
+        HttpResponse.json({ total: "300.00", appointments: [] }),
+      ),
+      http.post(`${API}/appointments/`, () => {
+        posted = true;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderReview();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("300.00");
+    const confirm = screen.getByRole("button", { name: /confirmar reserva/i });
+    expect(confirm).toBeDisabled();
+    await user.click(confirm);
+    expect(posted).toBe(false);
+  });
+
+  it("shows the outstanding balance error returned by the backend", async () => {
+    seedFlow();
+    server.use(
+      http.post(`${API}/appointments/`, () =>
+        HttpResponse.json(
+          {
+            outstanding_balance: [
+              "Tienes un pago pendiente de $300.00 por una cita anterior.",
+            ],
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderReview();
+    await user.click(screen.getByRole("button", { name: /confirmar reserva/i }));
+
+    expect(
+      await screen.findByText(/pago pendiente de \$300\.00 por una cita/),
+    ).toBeInTheDocument();
+  });
+
   it("sends the customer back to the slot step when the slot was taken meanwhile", async () => {
     seedFlow();
     server.use(
