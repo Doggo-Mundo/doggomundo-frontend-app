@@ -218,11 +218,6 @@ function PaidScreen({
 
           <hr className="border-border" />
 
-          <div className="space-y-1 text-sm">
-            <Row label="Subtotal" value={formatMoney(order.subtotal)} />
-            <Row label="IVA" value={formatMoney(order.tax_total)} />
-          </div>
-
           <div className="flex items-center justify-between pt-1">
             <span className="text-sm text-muted-foreground">
               {totalItems === 1 ? "1 producto" : `${totalItems} productos`}
@@ -231,6 +226,11 @@ function PaidScreen({
               {formatMoney(order.total)}
             </span>
           </div>
+          {Number(order.tax_total) > 0 && (
+            <p className="text-right text-xs text-muted-foreground">
+              Incluye IVA de {formatMoney(order.tax_total)}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -242,15 +242,6 @@ function PaidScreen({
           <Link to="/my/orders">Ver mis órdenes</Link>
         </Button>
       </div>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span>{value}</span>
     </div>
   );
 }

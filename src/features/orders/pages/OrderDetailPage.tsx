@@ -236,22 +236,13 @@ export function OrderDetailPage() {
           <CardTitle className="text-base">Totales</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <TotalRow
-            label="Subtotal"
-            amount={order.subtotal}
-            currency={order.currency}
-          />
+          {/* Los precios ya incluyen IVA: no se muestra "subtotal +
+              impuestos" (parecía que el IVA se sumaba encima); el IVA
+              se informa como nota debajo del total. */}
           {Number(order.discounts_total) > 0 && (
             <TotalRow
               label="Descuentos"
               amount={`-${order.discounts_total}`}
-              currency={order.currency}
-            />
-          )}
-          {Number(order.tax_total) > 0 && (
-            <TotalRow
-              label="Impuestos"
-              amount={order.tax_total}
               currency={order.currency}
             />
           )}
@@ -275,6 +266,11 @@ export function OrderDetailPage() {
               currency={order.currency}
               emphasis
             />
+            {Number(order.tax_total) > 0 && (
+              <p className="text-right text-xs text-muted-foreground">
+                Incluye IVA de {formatMoney(order.tax_total, order.currency)}
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
