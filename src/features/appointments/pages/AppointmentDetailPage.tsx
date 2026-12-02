@@ -23,6 +23,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { BackLink } from "@/features/pets/components/BackLink";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
 import { SessionPhotosGallery } from "@/features/appointments/components/SessionPhotosGallery";
+import { BookingExtrasCard } from "@/features/appointments/components/BookingExtrasCard";
 import { isTerminal } from "@/features/appointments/lib/filter";
 import { lateCancelCopy } from "@/features/appointments/lib/late-cancel-copy";
 import {
@@ -184,6 +185,8 @@ export function AppointmentDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      <BookingExtrasCard extras={appointment.booking_extras} />
 
       {appointment.notes && (
         <Card>

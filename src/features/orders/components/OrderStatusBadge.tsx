@@ -3,8 +3,10 @@ import { ORDER_STATUS_LABEL, type OrderStatus } from "@/types/order";
 
 const VARIANT: Record<OrderStatus, string> = {
   draft: "bg-accent/15 text-accent-foreground",
+  partially_paid: "bg-accent/15 text-accent-foreground",
   paid: "bg-primary/15 text-primary",
   void: "bg-destructive/10 text-destructive",
+  refunded: "bg-muted text-muted-foreground",
 };
 
 interface Props {

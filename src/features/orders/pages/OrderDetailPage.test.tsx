@@ -57,3 +57,52 @@ describe("OrderDetailPage — totales", () => {
     expect(screen.queryByText(/Incluye IVA/)).toBeNull();
   });
 });
+
+
+describe("OrderDetailPage — reembolsos", () => {
+  function renderOrder(o: Order) {
+    server.use(
+      http.get(`${API}/orders/order-1/`, () => HttpResponse.json(o)),
+      http.get(`${API}/pets/`, () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+      ),
+    );
+    renderWithProviders(<OrderDetailPage />, {
+      route: "/my/orders/order-1",
+      path: "/my/orders/:id",
+    });
+  }
+
+  const kong = {
+    id: "l2",
+    line_type: "product",
+    service: null,
+    service_name: null,
+    product: "p1",
+    product_name: "Kong Classic Rojo M",
+    description_snapshot: "Kong Classic Rojo M",
+    quantity: "2",
+    unit_price: "299.00",
+    line_total: "598.00",
+    covered_by_membership: false,
+  } as Order["lines"][number];
+
+  it("marks the refunded line and shows what was given back", async () => {
+    renderOrder(order({
+      status: "paid",
+      total: "948.00",
+      charged_total_mxn: "948.00",
+      refunded_total_mxn: "299.00",
+      lines: [{ ...kong, refunded_quantity: "1.000", refunded_amount: "299.00" }],
+    }));
+    expect(await screen.findByText("Te reembolsamos 1 de 2 · $299.00")).toBeInTheDocument();
+    expect(screen.getByText("Te reembolsamos").nextSibling).toHaveTextContent("-$299.00");
+    expect(screen.getByText("Pagado neto").nextSibling).toHaveTextContent("$649.00");
+  });
+
+  it("nothing about refunds when there are none", async () => {
+    renderOrder(order({ lines: [kong], refunded_total_mxn: "0.00" }));
+    expect(await screen.findByText("Totales")).toBeInTheDocument();
+    expect(screen.queryByText(/reembolsamos/i)).toBeNull();
+  });
+});

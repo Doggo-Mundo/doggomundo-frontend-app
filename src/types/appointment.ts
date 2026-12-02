@@ -71,7 +71,22 @@ export interface Appointment extends AppointmentListItem {
    *  la UI muestra un mensaje friendly recordando subir la
    *  cartilla al día antes del servicio. */
   vaccination_warning?: boolean;
+  /** Productos que pidió al reservar; null si no hay o se anularon. */
+  booking_extras?: BookingExtras | null;
   updated_at: string;
+}
+
+export interface BookingExtras {
+  /** Orden de la cita (detalle del cobro). */
+  order: string;
+  delivered: boolean;
+  lines: {
+    description: string;
+    quantity: number;
+    line_total: string;
+    /** Unidades que se le reembolsaron. */
+    refunded_quantity: number;
+  }[];
 }
 
 export interface AppointmentListParams {
