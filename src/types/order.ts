@@ -1,11 +1,13 @@
 import type { PickupStatus } from "@/types/retail";
 
-export type OrderStatus = "draft" | "paid" | "void";
+export type OrderStatus = "draft" | "partially_paid" | "paid" | "void" | "refunded";
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   draft: "Pendiente",
+  partially_paid: "Pago parcial",
   paid: "Pagada",
   void: "Anulada",
+  refunded: "Reembolsada",
 };
 
 export type OrderLineType = "service" | "product" | "membership";
@@ -31,6 +33,9 @@ export interface OrderLine {
    *  EntitlementBalance de una membresía activa. La UI muestra un
    *  chip "Cubierto por membresía" en vez de solo el precio. */
   covered_by_membership: boolean;
+  /** Unidades y monto que se le reembolsaron de esta línea. */
+  refunded_quantity?: string;
+  refunded_amount?: string;
 }
 
 /** F-fix: summary de cuánto de la orden fue cubierto por membresía
@@ -69,6 +74,8 @@ export interface OrderListItem {
    *  ser < `total` cuando la membresía cubre parcialmente. Igual a
    *  `total` en órdenes retail o citas sin cobertura. */
   charged_total_mxn: string;
+  /** Lo que ya se le devolvió (detalle de la orden). */
+  refunded_total_mxn?: string;
   membership_coverage: MembershipCoverage;
   /** F-D: ver EffectivePaymentMethod. */
   effective_payment_method: EffectivePaymentMethod | null;
