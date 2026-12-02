@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { OutstandingBalanceBanner } from "@/features/payments/components/OutstandingBalanceBanner";
 import { BookingStepHeader } from "@/features/booking/components/BookingStepHeader";
 import { BusinessUnitCard } from "@/features/booking/components/BusinessUnitCard";
 import { useLocations } from "@/api/hooks/use-locations";
@@ -79,6 +80,8 @@ export function BusinessUnitPickerPage() {
         title="¿Qué vas a reservar?"
         description="Elige el tipo de servicio que buscas."
       />
+
+      <OutstandingBalanceBanner context="booking" />
 
       <ul className="space-y-2">
         {visibleUnits.map((code) => (

@@ -19,7 +19,7 @@ interface PaymentMethodsResponse {
   payment_methods: PaymentMethod[];
 }
 
-const paymentMethodsKey = ["payment-methods"] as const;
+export const paymentMethodsKey = ["payment-methods"] as const;
 
 /**
  * Kick off a SetupIntent on the backend. Returns a client_secret that
@@ -79,6 +79,65 @@ export function useSetDefaultPaymentMethod() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: paymentMethodsKey });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Adeudos: citas cuyo cobro con tarjeta falló (no-show / cancelación tardía
+// o servicio completado). Mientras haya adeudos el backend rechaza nuevas
+// reservas desde la app.
+// ---------------------------------------------------------------------------
+
+export interface OutstandingAppointment {
+  id: string;
+  status: string;
+  status_display: string;
+  scheduled_start: string;
+  business_unit_name: string;
+  location_name: string;
+  services: string[];
+  amount: string;
+}
+
+export interface OutstandingBalance {
+  total: string;
+  appointments: OutstandingAppointment[];
+}
+
+export const outstandingBalanceKey = ["outstanding-balance"] as const;
+
+export function useOutstandingBalance(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: outstandingBalanceKey,
+    queryFn: async (): Promise<OutstandingBalance> => {
+      const { data } = await api.get<OutstandingBalance>(
+        "/payments/outstanding/",
+      );
+      return data;
+    },
+    staleTime: 30_000,
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function hasOutstandingBalance(data: OutstandingBalance | undefined): boolean {
+  return Number(data?.total ?? 0) > 0;
+}
+
+export function usePayOutstanding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { appointmentId: string; paymentMethodId: string }) => {
+      const { data, status } = await api.post(
+        `/payments/outstanding/${vars.appointmentId}/pay/`,
+        { payment_method_id: vars.paymentMethodId },
+      );
+      return { data, pending: status === 202 };
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: outstandingBalanceKey });
+      qc.invalidateQueries({ queryKey: ["appointments"] });
     },
   });
 }

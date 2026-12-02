@@ -21,6 +21,7 @@ import { LoadingState } from "@/components/shared/LoadingState";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { stripeEnabled } from "@/features/payments/stripe-enabled";
 import { AddCardForm } from "@/features/payments/components/AddCardForm";
+import { extractPayError } from "@/features/payments/lib/pay-errors";
 import {
   useDeletePaymentMethod,
   usePaymentMethods,
@@ -100,8 +101,11 @@ export function PaymentMethodsPage() {
       await remove.mutateAsync(toDelete.id);
       toast.success("Tarjeta eliminada");
       setToDelete(null);
-    } catch {
-      toast.error("No se pudo eliminar la tarjeta");
+    } catch (err) {
+      // Ej. es la única tarjeta y hay citas agendadas: el backend explica
+      // qué hacer (agregar otra tarjeta o cancelar las citas).
+      toast.error(extractPayError(err, "No se pudo eliminar la tarjeta"));
+      setToDelete(null);
     }
   }
 

@@ -7,6 +7,7 @@ import {
   MapPin,
   PawPrint,
   Receipt,
+  RotateCcw,
 } from "lucide-react";
 import {
   Card,
@@ -23,13 +24,33 @@ import { formatMoney } from "@/features/orders/lib/format-money";
 import { useOrder } from "@/api/hooks/use-orders";
 import { usePets } from "@/api/hooks/use-pets";
 import { formatDateTime } from "@/lib/format-date";
-import { ORDER_LINE_TYPE_LABEL } from "@/types/order";
+import { ORDER_LINE_TYPE_LABEL, type OrderLine } from "@/types/order";
 
 interface TotalRowProps {
   label: string;
   amount: string;
   currency: string;
   emphasis?: boolean;
+}
+
+/** "Te reembolsamos 1 de 2 · $299.00" bajo la línea reembolsada. */
+function RefundedLineNote({ line, currency }: { line: OrderLine; currency: string }) {
+  const amount = Number(line.refunded_amount ?? 0);
+  if (amount <= 0) return null;
+  const units = Math.floor(Number(line.refunded_quantity ?? 0));
+  const total = Number(line.quantity);
+  const label =
+    units >= total && total > 0
+      ? "Te reembolsamos"
+      : units > 0
+        ? `Te reembolsamos ${units} de ${total}`
+        : "Reembolso parcial";
+  return (
+    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+      <RotateCcw className="h-3 w-3" aria-hidden />
+      {label} · {formatMoney(line.refunded_amount!, currency)}
+    </p>
+  );
 }
 
 function TotalRow({ label, amount, currency, emphasis }: TotalRowProps) {
@@ -88,8 +109,11 @@ export function OrderDetailPage() {
   // el header pintaba "$0.00" en orders pendientes con coverage
   // parcial y el cliente no entendía cuánto le van a cobrar.
   const chargedFromLedger = Number(order.charged_total_mxn ?? 0);
+  // Una orden reembolsada completa también se cobró: se lee del ledger.
+  const wasCharged = order.status === "paid" || order.status === "refunded";
+  const refundedTotal = Number(order.refunded_total_mxn ?? 0);
   const netAmount =
-    order.status === "paid"
+    wasCharged
       ? chargedFromLedger
       : Number(order.total) - membershipDiscount;
   // Sin cargo real = no queda saldo a cobrar. Incluye tanto el caso
@@ -213,6 +237,7 @@ export function OrderDetailPage() {
                         Cubierto por tu membresía
                       </p>
                     )}
+                    <RefundedLineNote line={line} currency={order.currency} />
                   </div>
                   <span
                     className={
@@ -236,22 +261,13 @@ export function OrderDetailPage() {
           <CardTitle className="text-base">Totales</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <TotalRow
-            label="Subtotal"
-            amount={order.subtotal}
-            currency={order.currency}
-          />
+          {/* Los precios ya incluyen IVA: no se muestra "subtotal +
+              impuestos" (parecía que el IVA se sumaba encima); el IVA
+              se informa como nota debajo del total. */}
           {Number(order.discounts_total) > 0 && (
             <TotalRow
               label="Descuentos"
               amount={`-${order.discounts_total}`}
-              currency={order.currency}
-            />
-          )}
-          {Number(order.tax_total) > 0 && (
-            <TotalRow
-              label="Impuestos"
-              amount={order.tax_total}
               currency={order.currency}
             />
           )}
@@ -267,7 +283,7 @@ export function OrderDetailPage() {
               label={
                 displaysAsNoCharge
                   ? "Total a pagar"
-                  : order.status === "paid"
+                  : wasCharged
                     ? paidLabel
                     : "Total a pagar"
               }
@@ -275,7 +291,30 @@ export function OrderDetailPage() {
               currency={order.currency}
               emphasis
             />
+            {Number(order.tax_total) > 0 && (
+              <p className="text-right text-xs text-muted-foreground">
+                Incluye IVA de {formatMoney(order.tax_total, order.currency)}
+              </p>
+            )}
           </div>
+          {refundedTotal > 0 && (
+            <div className="mt-1 border-t pt-1">
+              <TotalRow
+                label="Te reembolsamos"
+                amount={`-${refundedTotal.toFixed(2)}`}
+                currency={order.currency}
+              />
+              <TotalRow
+                label="Pagado neto"
+                amount={Math.max(netAmount - refundedTotal, 0).toFixed(2)}
+                currency={order.currency}
+                emphasis
+              />
+              <p className="text-right text-xs text-muted-foreground">
+                El reembolso puede tardar unos días en verse en tu estado de cuenta.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 

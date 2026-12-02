@@ -67,6 +67,11 @@ const ProfilePage = lazy(() =>
     default: m.ProfilePage,
   })),
 );
+const OutstandingBalancePage = lazy(() =>
+  import("@/features/payments/pages/OutstandingBalancePage").then((m) => ({
+    default: m.OutstandingBalancePage,
+  })),
+);
 const PaymentMethodsPage = lazy(() =>
   import("@/features/payments/pages/PaymentMethodsPage").then((m) => ({
     default: m.PaymentMethodsPage,
@@ -301,6 +306,7 @@ export function AppRouter() {
 
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/payment-methods" element={<PaymentMethodsPage />} />
+              <Route path="/outstanding" element={<OutstandingBalancePage />} />
               <Route
                 path="/onboarding/preferences"
                 element={<SegmentationSurveyPage />}

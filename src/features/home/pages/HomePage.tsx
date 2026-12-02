@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { CalendarPlus, Crown, PawPrint, ShoppingBag, Sun } from "lucide-react";
 import { toZonedTime } from "date-fns-tz";
 import { OnboardingBanner } from "@/features/pets/components/OnboardingBanner";
+import { OutstandingBalanceBanner } from "@/features/payments/components/OutstandingBalanceBanner";
 import { NextAppointmentHero } from "@/features/home/components/NextAppointmentHero";
 import { PetShowcase } from "@/features/home/components/PetShowcase";
 import { FirstPetDialog } from "@/features/home/components/FirstPetDialog";
@@ -158,6 +159,8 @@ export function HomePage() {
           registrar la primera. `pets === undefined` mientras carga,
           así evitamos el flash en el primer render. */}
       <FirstPetDialog open={Boolean(pets && pets.results.length === 0)} />
+
+      <OutstandingBalanceBanner />
 
       {pets && <OnboardingBanner pets={pets.results} />}
 

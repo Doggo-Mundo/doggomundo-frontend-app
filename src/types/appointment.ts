@@ -38,6 +38,9 @@ export interface AppointmentItem {
   service_name: string;
   duration_minutes_snapshot: number | null;
   price_snapshot: string | null;
+  /** El servicio va con un crédito de la membresía: una cancelación
+   *  tardía o no-show descuenta el crédito en vez de cobrar a la tarjeta. */
+  use_entitlement?: boolean;
   status: AppointmentItemStatus;
   line_notes: string;
 }
@@ -68,7 +71,22 @@ export interface Appointment extends AppointmentListItem {
    *  la UI muestra un mensaje friendly recordando subir la
    *  cartilla al día antes del servicio. */
   vaccination_warning?: boolean;
+  /** Productos que pidió al reservar; null si no hay o se anularon. */
+  booking_extras?: BookingExtras | null;
   updated_at: string;
+}
+
+export interface BookingExtras {
+  /** Orden de la cita (detalle del cobro). */
+  order: string;
+  delivered: boolean;
+  lines: {
+    description: string;
+    quantity: number;
+    line_total: string;
+    /** Unidades que se le reembolsaron. */
+    refunded_quantity: number;
+  }[];
 }
 
 export interface AppointmentListParams {
