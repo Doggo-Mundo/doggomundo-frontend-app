@@ -24,6 +24,7 @@ import { BackLink } from "@/features/pets/components/BackLink";
 import { AppointmentStatusBadge } from "@/features/appointments/components/AppointmentStatusBadge";
 import { SessionPhotosGallery } from "@/features/appointments/components/SessionPhotosGallery";
 import { BookingExtrasCard } from "@/features/appointments/components/BookingExtrasCard";
+import { BundleGroupCard } from "@/features/bundles/components/BundleGroupCard";
 import { isTerminal } from "@/features/appointments/lib/filter";
 import { lateCancelCopy } from "@/features/appointments/lib/late-cancel-copy";
 import {
@@ -186,6 +187,14 @@ export function AppointmentDetailPage() {
         </CardContent>
       </Card>
 
+      {appointment.group_info && (
+        <BundleGroupCard
+          appointmentId={appointment.id}
+          petId={appointment.pet}
+          group={appointment.group_info}
+        />
+      )}
+
       <BookingExtrasCard extras={appointment.booking_extras} />
 
       {appointment.notes && (
@@ -218,7 +227,7 @@ export function AppointmentDetailPage() {
             disabled={!canCancel}
           >
             <X />
-            Cancelar cita
+            {appointment.group_info ? "Cancelar solo este servicio" : "Cancelar cita"}
           </Button>
         </div>
       )}

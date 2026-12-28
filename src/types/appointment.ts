@@ -57,7 +57,30 @@ export interface AppointmentListItem {
   status: AppointmentStatus;
   status_display: string;
   channel: AppointmentChannel;
+  /** Combo ("Reserva fácil") al que pertenece la cita; null si es suelta. */
+  group_info?: AppointmentGroupInfo | null;
   created_at: string;
+}
+
+export interface AppointmentGroupStep {
+  id: string;
+  position: number | null;
+  service_name: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  status: AppointmentStatus;
+  status_display: string;
+}
+
+/** Combo reservado de una cita. `steps` y `max_gap_minutes` solo vienen
+ *  en el detalle. `bundle` es la plantilla (null si ya no existe). */
+export interface AppointmentGroupInfo {
+  id: string;
+  bundle: string | null;
+  name: string;
+  position: number | null;
+  steps?: AppointmentGroupStep[];
+  max_gap_minutes?: number | null;
 }
 
 export interface Appointment extends AppointmentListItem {

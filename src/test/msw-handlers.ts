@@ -52,4 +52,7 @@ export const defaultHandlers = [
   http.get(`${BASE}/payments/outstanding/`, () =>
     HttpResponse.json({ total: "0.00", appointments: [] }),
   ),
+  // Combos de "Reserva fácil" del home. Default = ninguno, así la
+  // sección no aparece.
+  http.get(`${BASE}/services/bundles/`, () => HttpResponse.json([])),
 ];
