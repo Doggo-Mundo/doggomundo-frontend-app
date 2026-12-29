@@ -55,4 +55,6 @@ export const defaultHandlers = [
   // Combos de "Reserva fácil" del home. Default = ninguno, así la
   // sección no aparece.
   http.get(`${BASE}/services/bundles/`, () => HttpResponse.json([])),
+  // "¿Le agregas algo?" (siguiente paso de un combo). Default = nada.
+  http.get(`${BASE}/appointments/:id/chain-options/`, () => HttpResponse.json([])),
 ];

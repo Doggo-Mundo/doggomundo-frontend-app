@@ -25,6 +25,7 @@ import { AppointmentStatusBadge } from "@/features/appointments/components/Appoi
 import { SessionPhotosGallery } from "@/features/appointments/components/SessionPhotosGallery";
 import { BookingExtrasCard } from "@/features/appointments/components/BookingExtrasCard";
 import { BundleGroupCard } from "@/features/bundles/components/BundleGroupCard";
+import { ChainSuggestions } from "@/features/bundles/components/ChainSuggestions";
 import { isTerminal } from "@/features/appointments/lib/filter";
 import { lateCancelCopy } from "@/features/appointments/lib/late-cancel-copy";
 import {
@@ -192,6 +193,16 @@ export function AppointmentDetailPage() {
           appointmentId={appointment.id}
           petId={appointment.pet}
           group={appointment.group_info}
+        />
+      )}
+
+      {/* "¿Le agregas algo?" también aquí, por si el cliente salió de la
+          pantalla de éxito. Se oculta sola si no hay qué sugerir. */}
+      {!appointment.group_info && appointment.status === "scheduled" && (
+        <ChainSuggestions
+          appointmentId={appointment.id}
+          petName={petName ?? "tu Doggo"}
+          title={`Agregar otro servicio para ${petName ?? "tu Doggo"}`}
         />
       )}
 

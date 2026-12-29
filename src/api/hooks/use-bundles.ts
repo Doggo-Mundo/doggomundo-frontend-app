@@ -6,6 +6,8 @@ import type {
   BookBundlePayload,
   BookingBundle,
   BundleAvailabilityResponse,
+  ChainAppointmentPayload,
+  ChainOption,
   RescheduleBundlePayload,
 } from "@/types/bundle";
 
@@ -15,6 +17,10 @@ export const bundleKeys = {
   availability: (id: string, date: string, pet: string) =>
     [...bundleKeys.all, "availability", id, date, pet] as const,
 };
+
+/** Bajo `appointmentKeys` para que se refresque junto con la cita. */
+const chainOptionsKey = (appointmentId: string) =>
+  [...appointmentKeys.all, "chain-options", appointmentId] as const;
 
 /** Combos publicados en el home ("Reserva fácil"). Sin paginar. */
 export function useBundles() {
@@ -58,6 +64,8 @@ export function useBookBundle(bundleId: string) {
         .then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: appointmentKeys.lists() });
+      // Los horarios recién tomados ya no se deben sugerir.
+      qc.invalidateQueries({ queryKey: [...bundleKeys.all, "availability"] });
     },
   });
 }
@@ -87,6 +95,35 @@ export function useCancelBundle(groupId: string) {
           `/appointments/groups/${groupId}/cancel/`,
           acknowledgePenalty ? { acknowledge_penalty: true } : {},
         )
+        .then((r) => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: appointmentKeys.all });
+    },
+  });
+}
+
+/** "¿Le agregas algo?": servicios que siguen en algún combo de la
+ *  sucursal, en el primer horario libre al terminar la cita. */
+export function useChainOptions(appointmentId: string | null) {
+  return useQuery({
+    queryKey: chainOptionsKey(appointmentId ?? ""),
+    queryFn: () =>
+      api
+        .get<ChainOption[]>(`/appointments/${appointmentId}/chain-options/`)
+        .then((r) => r.data),
+    enabled: !!appointmentId,
+    staleTime: 30 * 1000,
+    retry: false,
+  });
+}
+
+/** Reserva la sugerencia y liga ambas citas en un combo. */
+export function useChainAppointment(appointmentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ChainAppointmentPayload) =>
+      api
+        .post<AppointmentGroup>(`/appointments/${appointmentId}/chain/`, data)
         .then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: appointmentKeys.all });

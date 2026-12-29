@@ -15,6 +15,7 @@ import { SuccessCheckmark } from "@/components/shared/SuccessCheckmark";
 import { EmptyCalendarIllustration } from "@/components/shared/illustrations/EmptyCalendarIllustration";
 import { BackLink } from "@/features/pets/components/BackLink";
 import { WeekStrip } from "@/features/booking/components/WeekStrip";
+import { BundleFollowUps } from "@/features/bundles/components/BundleFollowUps";
 import {
   PaymentSection,
   type PaymentSectionHandle,
@@ -114,6 +115,9 @@ export function BundleBookingPage() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [booked, setBooked] = useState<AppointmentGroup | null>(null);
+  // Para sugerir el mismo combo a las otras mascotas con la misma tarjeta.
+  const [bookedPaymentMethod, setBookedPaymentMethod] = useState<string | undefined>();
+  const [bookedPets, setBookedPets] = useState<Set<string>>(() => new Set());
 
   const availability = useBundleAvailability(bundle ? id : null, date, petId);
   const availErr = availability.isError ? availabilityError(availability.error) : null;
@@ -165,6 +169,11 @@ export function BundleBookingPage() {
 
   if (booked) {
     const first = booked.appointments[0];
+    const otherPets = isReschedule
+      ? []
+      : pets.filter(
+          (p) => p.is_active && p.id !== booked.pet && !bookedPets.has(p.id),
+        );
     return (
       <div
         className="flex min-h-[60vh] flex-col items-center justify-center gap-6 py-8"
@@ -192,7 +201,21 @@ export function BundleBookingPage() {
             ))}
           </CardContent>
         </Card>
+        {first && otherPets.length > 0 && (
+          <div className="w-full max-w-sm">
+            <BundleFollowUps
+              bundle={bundle}
+              bookedStart={first.scheduled_start}
+              pets={otherPets}
+              paymentMethodId={bookedPaymentMethod}
+              onBooked={(petId) =>
+                setBookedPets((prev) => new Set(prev).add(petId))
+              }
+            />
+          </div>
+        )}
         <Button
+          variant={otherPets.length > 0 ? "outline" : "default"}
           onClick={() =>
             navigate(first ? `/my/appointments/${first.id}` : "/my/appointments", {
               replace: true,
@@ -232,6 +255,7 @@ export function BundleBookingPage() {
             notes: notes || undefined,
             stripe_payment_method_id: paymentMethodId,
           });
+      setBookedPaymentMethod(paymentMethodId);
       setBooked(group);
     } catch (err) {
       if (isOutstandingBalanceError(err)) {

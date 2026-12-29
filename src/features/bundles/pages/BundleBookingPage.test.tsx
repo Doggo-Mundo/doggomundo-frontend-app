@@ -158,6 +158,36 @@ describe("BundleBookingPage", () => {
     });
   });
 
+  it("después de reservar ofrece el mismo combo a las otras mascotas sin encimarlas", async () => {
+    setup([
+      makePetListItem(),
+      makePetListItem({ id: "pet-2", name: "Rocco" }),
+      makePetListItem({ id: "pet-3", name: "Luna" }),
+    ]);
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/appointments/bundles/bundle-1/book/`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(bookedGroup(), { status: 201 });
+      }),
+    );
+    const { user } = renderWithProviders(<BundleBookingPage />, ROUTE);
+    await user.click(await screen.findByRole("button", { name: /nala/i }));
+    await user.click(await screen.findByRole("button", { name: "09:00 – 10:45" }));
+    await user.click(screen.getByRole("button", { name: "Reservar combo" }));
+
+    expect(await screen.findByText("¿Aprovechas la visita?")).toBeInTheDocument();
+    // Una sola cadena libre: se sugiere a una mascota, no a las dos en el
+    // mismo carril y horario.
+    const offers = screen.getAllByRole("button", { name: /reservar baño \+ corte para/i });
+    expect(offers).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /reservar los/i })).not.toBeInTheDocument();
+
+    await user.click(offers[0]);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]).toMatchObject({ pet: "pet-2" });
+  });
+
   it("avisa si el combo ya no está disponible", async () => {
     setup();
     server.use(http.get(`${API}/services/bundles/`, () => HttpResponse.json([])));

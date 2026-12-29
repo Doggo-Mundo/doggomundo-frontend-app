@@ -374,6 +374,57 @@ describe("BookingReviewPage", () => {
     expect(screen.getByTestId("location-page")).toBeInTheDocument();
   });
 
+  it("offers the next combo step for the same pet after booking", async () => {
+    seedFlow();
+    server.use(
+      http.post(`${API}/appointments/`, () =>
+        HttpResponse.json(
+          {
+            id: "appt-1",
+            business_unit: "bu-1",
+            business_unit_name: "Grooming Polanco",
+            pet: "pet-1",
+            scheduled_start: "2030-01-15T16:00:00Z",
+            scheduled_end: "2030-01-15T17:00:00Z",
+            status: "scheduled",
+            status_display: "Programada",
+            channel: "web",
+            notes: "",
+            items: [],
+            created_at: "2030-01-01T00:00:00Z",
+            updated_at: "2030-01-01T00:00:00Z",
+          },
+          { status: 201 },
+        ),
+      ),
+      http.get(`${API}/appointments/appt-1/chain-options/`, () =>
+        HttpResponse.json([
+          {
+            bundle: "bundle-1",
+            bundle_name: "Corte + Spa",
+            service: "srv-spa",
+            service_name: "Spa de patitas",
+            business_unit_name: "Doggo Spa",
+            start: "2030-01-15T17:00:00Z",
+            end: "2030-01-15T17:30:00Z",
+            slot_id: "slot-spa",
+            price: "150.00",
+          },
+        ]),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderReview();
+    await user.click(screen.getByRole("button", { name: /confirmar reserva/i }));
+
+    expect(await screen.findByText("¿Le agregas algo a Nala?")).toBeInTheDocument();
+    expect(screen.getByText("Spa de patitas")).toBeInTheDocument();
+    // Con sugerencia no se va sola a "Mis citas".
+    await new Promise((r) => setTimeout(r, 3200));
+    expect(screen.queryByTestId("appointments-page")).not.toBeInTheDocument();
+  }, 10_000);
+
   it("offers a follow-up slot for the user's other pet after a successful booking", async () => {
     seedFlow();
     server.use(
