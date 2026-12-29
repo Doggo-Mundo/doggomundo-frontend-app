@@ -57,4 +57,6 @@ export const defaultHandlers = [
   http.get(`${BASE}/services/bundles/`, () => HttpResponse.json([])),
   // "¿Le agregas algo?" (siguiente paso de un combo). Default = nada.
   http.get(`${BASE}/appointments/:id/chain-options/`, () => HttpResponse.json([])),
+  // Historial de peso de la mascota. Default = sin pesadas (no se muestra).
+  http.get(`${BASE}/pets/:id/weights/`, () => HttpResponse.json([])),
 ];

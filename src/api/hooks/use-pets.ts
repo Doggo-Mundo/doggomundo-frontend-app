@@ -14,6 +14,7 @@ import type {
   Vaccination,
   PetDocument,
   ConfirmCartillaPayload,
+  PetWeightRecord,
 } from "@/types/pet";
 
 export const petKeys = {
@@ -24,6 +25,7 @@ export const petKeys = {
   details: () => [...petKeys.all, "detail"] as const,
   detail: (id: string) => [...petKeys.details(), id] as const,
   onboarding: (id: string) => [...petKeys.all, "onboarding", id] as const,
+  weights: (id: string) => [...petKeys.all, "weights", id] as const,
   medical: (id: string) => [...petKeys.all, "medical", id] as const,
   vaccinations: (id: string) => [...petKeys.all, "vaccinations", id] as const,
   documents: (id: string) => [...petKeys.all, "documents", id] as const,
@@ -146,6 +148,8 @@ export function useUpdatePetComplete(id: string) {
       qc.invalidateQueries({ queryKey: petKeys.detail(id) });
       qc.invalidateQueries({ queryKey: petKeys.onboarding(id) });
       qc.invalidateQueries({ queryKey: petKeys.lists() });
+      // Cambiar el peso deja una pesada en el historial.
+      qc.invalidateQueries({ queryKey: petKeys.weights(id) });
     },
   });
 }
@@ -358,5 +362,15 @@ export function useConfirmCartilla(petId: string, docId: string) {
       qc.invalidateQueries({ queryKey: petKeys.documents(petId) });
       qc.invalidateQueries({ queryKey: petKeys.vaccinations(petId) });
     },
+  });
+}
+
+/** Historial de peso de la mascota (solo lectura). */
+export function usePetWeights(id: string) {
+  return useQuery({
+    queryKey: petKeys.weights(id),
+    queryFn: () =>
+      api.get<PetWeightRecord[]>(`/pets/${id}/weights/`).then((r) => r.data),
+    enabled: !!id,
   });
 }
