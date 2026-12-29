@@ -98,6 +98,9 @@ export interface OutstandingAppointment {
   location_name: string;
   services: string[];
   amount: string;
+  /** Paso de un combo: pagar cualquiera de sus pasos cobra el combo completo. */
+  appointment_group_id?: string | null;
+  appointment_group_name?: string | null;
 }
 
 export interface OutstandingBalance {

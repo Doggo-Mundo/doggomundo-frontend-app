@@ -22,6 +22,7 @@ import {
   useOutstandingBalance,
   usePayOutstanding,
   usePaymentMethods,
+  type OutstandingAppointment,
   type PaymentMethod,
 } from "@/api/hooks/use-payments";
 
@@ -78,8 +79,9 @@ export function OutstandingBalancePage() {
     let pending = false;
     try {
       // En serie: si una tarjeta se rechaza no tiene caso intentar las
-      // demás con la misma tarjeta.
-      for (const debt of debts) {
+      // demás con la misma tarjeta. Un combo se paga una sola vez: el
+      // cobro de uno de sus pasos cubre todos.
+      for (const debt of oneChargeEach(debts)) {
         const result = await pay.mutateAsync({
           appointmentId: debt.id,
           paymentMethodId: cardId,
@@ -114,6 +116,11 @@ export function OutstandingBalancePage() {
               className="flex items-start justify-between gap-3 rounded-lg border p-3"
             >
               <div className="min-w-0 space-y-0.5">
+                {debt.appointment_group_name && (
+                  <p className="text-xs font-medium text-primary">
+                    Combo {debt.appointment_group_name}
+                  </p>
+                )}
                 <p className="font-medium">{debt.services.join(", ")}</p>
                 <p className="text-xs text-muted-foreground">
                   {debt.business_unit_name} · {debt.location_name}
@@ -236,4 +243,18 @@ function PageShell({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** Un cobro por combo: de los pasos de un mismo combo solo se paga el
+ *  primero (el backend cobra el combo completo); las citas sueltas van
+ *  una por una. */
+function oneChargeEach(debts: OutstandingAppointment[]): OutstandingAppointment[] {
+  const seen = new Set<string>();
+  return debts.filter((debt) => {
+    const group = debt.appointment_group_id;
+    if (!group) return true;
+    if (seen.has(group)) return false;
+    seen.add(group);
+    return true;
+  });
 }
