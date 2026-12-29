@@ -88,3 +88,24 @@ export interface GroupLateCancelBody {
   code: "late_cancel";
   late_steps: number;
 }
+
+/** "¿Le agregas algo?" — siguiente servicio de un combo que se le puede
+ *  pegar a una cita suelta (GET /appointments/<id>/chain-options/). */
+export interface ChainOption {
+  bundle: string;
+  bundle_name: string;
+  service: string;
+  service_name: string;
+  business_unit_name: string;
+  start: string;
+  end: string;
+  slot_id: string;
+  /** Cotizado para la mascota de la cita. */
+  price: string;
+}
+
+export interface ChainAppointmentPayload {
+  bundle: string;
+  scheduled_start: string;
+  slot_id: string;
+}

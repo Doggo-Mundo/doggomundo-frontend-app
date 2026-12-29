@@ -35,6 +35,8 @@ import {
 } from "@/features/booking/components/PaymentSection";
 import { StripeInlineError } from "@/features/booking/components/payment-section-errors";
 import { CoverageCard } from "@/features/booking/components/CoverageCard";
+import { ChainSuggestions } from "@/features/bundles/components/ChainSuggestions";
+import { useChainOptions } from "@/api/hooks/use-bundles";
 import { stripeEnabled } from "@/features/payments/stripe-enabled";
 import { OutstandingBalanceBanner } from "@/features/payments/components/OutstandingBalanceBanner";
 import {
@@ -189,6 +191,9 @@ export function BookingReviewPage() {
   // screen would cascade through BookingLandingPage and dump the user on a
   // stale review for the appointment they JUST confirmed.
   const [snapshot, setSnapshot] = useState<BookingSnapshot | null>(null);
+  // Cita recién reservada: "¿Le agregas algo?" (siguiente paso de un combo).
+  const [bookedAppointmentId, setBookedAppointmentId] = useState<string | null>(null);
+  const chainOptions = useChainOptions(snapshot ? bookedAppointmentId : null);
   // Pets the user has booked in this success-screen chain. Without tracking
   // this, the second iteration would happily suggest the first-iteration's
   // pet again — same pet booked twice in a row makes no sense.
@@ -291,9 +296,12 @@ export function BookingReviewPage() {
   // so the user isn't stuck. Hold off until snapshot is captured AND the
   // slot query (if any) has resolved — otherwise we'd race the suggestions
   // and navigate away before they had a chance to render.
-  const hasFollowUp = suggestions.length > 0;
+  const hasFollowUp =
+    suggestions.length > 0 || (chainOptions.data?.length ?? 0) > 0;
   const suggestionsReady =
-    !!snapshot && (!followUpEnabled || !slotsLoading);
+    !!snapshot &&
+    (!followUpEnabled || !slotsLoading) &&
+    !(bookedAppointmentId && chainOptions.isLoading);
   useEffect(() => {
     if (!create.isSuccess) return;
     if (!suggestionsReady) return;
@@ -349,6 +357,11 @@ export function BookingReviewPage() {
   if ((create.isSuccess || isBulkBooking) && snapshot) {
     return (
       <SuccessScreen
+        chainFor={
+          bookedAppointmentId
+            ? { appointmentId: bookedAppointmentId, petName: snapshot.pet.name }
+            : null
+        }
         suggestions={suggestions}
         serviceName={snapshot.service.name}
         servicePriceLabel={
@@ -441,7 +454,7 @@ export function BookingReviewPage() {
     }
 
     try {
-      await create.mutateAsync({
+      const created = await create.mutateAsync({
         business_unit: state.location.businessUnitId,
         pet: state.pet.id,
         // Sin scheduled_end: el backend calcula start + duración real.
@@ -482,6 +495,7 @@ export function BookingReviewPage() {
       // store so the nav doesn't fast-forward into a stale review on
       // its next visit.
       setSnapshot(justBooked);
+      setBookedAppointmentId(created.id);
       setBookedInSession((prev) => {
         if (prev.has(justBooked.pet.id)) return prev;
         const next = new Set(prev);
@@ -752,6 +766,8 @@ function formatPriceLabel(price: string | undefined): string | null {
 }
 
 interface SuccessScreenProps {
+  /** Cita recién reservada, para "¿Le agregas algo a {mascota}?". */
+  chainFor: { appointmentId: string; petName: string } | null;
   suggestions: FollowUpSuggestion[];
   serviceName: string;
   servicePriceLabel: string | null;
@@ -763,6 +779,7 @@ interface SuccessScreenProps {
 }
 
 function SuccessScreen({
+  chainFor,
   suggestions,
   serviceName,
   servicePriceLabel,
@@ -786,6 +803,15 @@ function SuccessScreen({
           Tu cita quedó agendada. Te esperamos.
         </p>
       </div>
+
+      {chainFor && (
+        <div className="w-full max-w-sm">
+          <ChainSuggestions
+            appointmentId={chainFor.appointmentId}
+            petName={chainFor.petName}
+          />
+        </div>
+      )}
 
       {suggestions.length > 0 && (
         <div className="w-full max-w-sm">
