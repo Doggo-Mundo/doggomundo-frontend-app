@@ -300,3 +300,13 @@ export const COAT_TYPE_LABEL: Record<CoatType, string> = {
   SHORT: "Corto",
   LONG: "Largo",
 };
+
+/** Pesada de la mascota vista por el dueño (GET /pets/<id>/weights/),
+ *  la más reciente primero. */
+export interface PetWeightRecord {
+  id: string;
+  weight_kg: string;
+  measured_at: string;
+  source: "STUDIO_SCALE" | "STAFF" | "CUSTOMER" | "VET" | "IMPORT";
+  source_display: string;
+}

@@ -26,6 +26,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PetAvatar } from "@/features/pets/components/PetAvatar";
 import { BackLink } from "@/features/pets/components/BackLink";
+import { PetWeightCard } from "@/features/pets/components/PetWeightCard";
 import { PetDaycareSection } from "@/features/daycare/components/PetDaycareSection";
 import { DAYCARE_ENABLED } from "@/lib/features";
 import { missingFieldLabels } from "@/features/pets/lib/pet-missing";
@@ -245,6 +246,8 @@ export function PetDetailPage() {
           <DetailRow label="Marca del alimento" value={pet.food_brand?.name ?? null} />
         </CardContent>
       </Card>
+
+      <PetWeightCard petId={pet.id} petName={pet.name} />
 
       {(pet.health_notes || pet.allergies) && (
         <Card>
