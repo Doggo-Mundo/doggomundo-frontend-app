@@ -81,6 +81,10 @@ interface BookingSnapshot {
   service: BookingServiceSnapshot;
   slot: BookingSlotSnapshot;
   pet: BookingPetSnapshot;
+  /** Tarjeta con la que se garantizó la cita recién reservada. "Reservar
+   *  las N citas" la reusa: con BOOKING_REQUIRES_CARD el backend rechaza
+   *  una reserva sin tarjeta. */
+  paymentMethodId?: string;
 }
 
 /** 400 `{"scheduled_start": "Ese horario ya no está disponible…"}` —
@@ -337,6 +341,7 @@ export function BookingReviewPage() {
               slot_id: s.slot.slot_id,
             },
           ],
+          stripe_payment_method_id: snapshot.paymentMethodId,
         });
         setBookedInSession((prev) => {
           if (prev.has(s.pet.id)) return prev;
@@ -494,7 +499,7 @@ export function BookingReviewPage() {
       // add the pet to the booked-in-session set, and clear the wizard
       // store so the nav doesn't fast-forward into a stale review on
       // its next visit.
-      setSnapshot(justBooked);
+      setSnapshot({ ...justBooked, paymentMethodId });
       setBookedAppointmentId(created.id);
       setBookedInSession((prev) => {
         if (prev.has(justBooked.pet.id)) return prev;
