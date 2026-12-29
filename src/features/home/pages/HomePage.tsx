@@ -6,6 +6,7 @@ import { OutstandingBalanceBanner } from "@/features/payments/components/Outstan
 import { NextAppointmentHero } from "@/features/home/components/NextAppointmentHero";
 import { PetShowcase } from "@/features/home/components/PetShowcase";
 import { FirstPetDialog } from "@/features/home/components/FirstPetDialog";
+import { BundleShowcase } from "@/features/bundles/components/BundleShowcase";
 import {
   QuickActionTile,
   type QuickActionVariant,
@@ -185,6 +186,8 @@ export function HomePage() {
           </CardContent>
         </Card>
       )}
+
+      <BundleShowcase />
 
       {petsLoading ? (
         // Skeleton avatars while the pet list loads. Same width /

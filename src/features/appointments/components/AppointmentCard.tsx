@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Calendar, ChevronRight, Clock, PawPrint } from "lucide-react";
+import { Calendar, ChevronRight, Clock, PawPrint, Zap } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { AppointmentStatusBadge } from "./AppointmentStatusBadge";
 import { formatLongDate, formatTime } from "@/lib/format-date";
@@ -39,6 +39,12 @@ export function AppointmentCard({ appointment, petName }: Props) {
               <Clock className="ml-1 h-3 w-3" />
               {formatTime(appointment.scheduled_start)}
             </p>
+            {appointment.group_info && (
+              <p className="flex items-center gap-1 text-xs font-medium text-primary">
+                <Zap className="h-3 w-3" />
+                {appointment.group_info.name}
+              </p>
+            )}
             {petName && (
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                 <PawPrint className="h-3 w-3" />

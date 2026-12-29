@@ -161,6 +161,11 @@ const BookingReviewPage = lazy(() =>
   })),
 );
 
+const BundleBookingPage = lazy(() =>
+  import("@/features/bundles/pages/BundleBookingPage").then((m) => ({
+    default: m.BundleBookingPage,
+  })),
+);
 const MyAppointmentsPage = lazy(() =>
   import("@/features/appointments/pages/MyAppointmentsPage").then((m) => ({
     default: m.MyAppointmentsPage,
@@ -329,6 +334,7 @@ export function AppRouter() {
               <Route path="/book/grooming-extras" element={<GroomingExtrasPickerPage />} />
               <Route path="/book/addons" element={<AddOnsPickerPage />} />
               <Route path="/book/review" element={<BookingReviewPage />} />
+              <Route path="/book/bundle/:id" element={<BundleBookingPage />} />
 
               <Route path="/my/appointments" element={<MyAppointmentsPage />} />
               <Route path="/my/appointments/:id" element={<AppointmentDetailPage />} />
