@@ -102,6 +102,39 @@ describe("OutstandingBalancePage", () => {
     expect(await screen.findByText(/fondos suficientes/)).toBeInTheDocument();
   });
 
+  it("pays a combo once: one charge covers every step", async () => {
+    const step = (id: string, service: string, amount: string) => ({
+      ...debt.appointments[0],
+      id,
+      status: "completed",
+      status_display: "Completada",
+      services: [service],
+      amount,
+      appointment_group_id: "g1",
+      appointment_group_name: "Baño + Corte",
+    });
+    const balance = mockBalance({
+      total: "300.00",
+      appointments: [step("appt-1", "Baño", "100.00"), step("appt-2", "Corte", "200.00")],
+    });
+    const paid: string[] = [];
+    server.use(
+      http.post(`${API}/payments/outstanding/:id/pay/`, ({ params }) => {
+        paid.push(String(params.id));
+        balance.settle();
+        return HttpResponse.json({ total: "0.00", appointments: [] });
+      }),
+    );
+    renderWithProviders(<OutstandingBalancePage />);
+
+    expect(await screen.findByText("Corte")).toBeInTheDocument();
+    expect(screen.getAllByText("Combo Baño + Corte")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: /Pagar/ }));
+
+    expect(await screen.findByText("No tienes pagos pendientes")).toBeInTheDocument();
+    expect(paid).toEqual(["appt-1"]);
+  });
+
   it("shows the empty state without debt", async () => {
     mockBalance({ total: "0.00", appointments: [] });
     renderWithProviders(<OutstandingBalancePage />);
